@@ -22,7 +22,7 @@ iPhone Safari ──WebRTC (LAN)──▶ BBS-Cam ──▶ "Unity Video Capture
 3. Start **BBS-Cam** from the Start menu.
 
 Windows SmartScreen may warn about the installer because it is not code-signed. Check the
-SHA-256 published with the release (`Get-FileHash BBS-Cam-Setup-x.y.z.exe`) before running it.
+SHA-256 in the release's `SHA256SUMS.txt` (`Get-FileHash BBS-Cam-Setup-x.y.z.exe`) before running it.
 
 ## Use
 
@@ -120,17 +120,19 @@ Needs [NSIS 3](https://nsis.sourceforge.io) and `pip install -r requirements-bui
 ```
 
 This runs the tests, packages the app with PyInstaller, self-tests the packaged `BBS-Cam.exe`,
-and writes `dist\BBS-Cam-Setup-<version>.exe` plus its `.sha256`.
+and writes `dist\BBS-Cam-Setup-<version>.exe`.
 
-### Release a new version
-1. Bump `__version__` in `bbs_cam/__init__.py` and run `.\build.ps1`.
-2. Create a GitHub release tagged `v<version>` (for example `v1.0.1`) and attach the installer
-   and `.sha256` file.
+### Releasing an update
+1. Bump `__version__` in `bbs_cam/__init__.py`, commit, and push `main`.
+2. Build: `.uild.ps1`
+3. Publish: `powershell -ExecutionPolicy Bypass -File publish-release.ps1`
+   (optionally `-NotesFile notes.md`). This creates release `v<version>` in this repo with the
+   installer and `SHA256SUMS.txt`, tagged at `main` and marked latest. Needs the GitHub CLI (`gh`).
 
-Installed copies compare their version with the latest release tag, so publishing the release is
-what turns on the "update available" banner for everyone. Running a newer installer over an
-older install updates it in place and keeps the pairing; Setup says so on its first page, and
-warns before replacing a newer version with an older one.
+Installed apps compare their version with the latest release when they open and show an
+"update available" banner that links to it. Running a newer installer over an older install
+updates it in place and keeps the pairing; Setup says so on its first page, and warns before
+replacing a newer version with an older one.
 
 ## License
 BBS-Cam is free software under the GNU General Public License, version 2 (`installer/licenses/GPL-2.0.txt`).

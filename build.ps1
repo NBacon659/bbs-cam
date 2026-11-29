@@ -58,10 +58,10 @@ try {
 
     $setup = Join-Path $dist "BBS-Cam-Setup-$version.exe"
     $hash = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLower()
-    "$hash  BBS-Cam-Setup-$version.exe" | Set-Content "$setup.sha256" -Encoding ascii
     Write-Host ""
     Write-Host "Built $setup" -ForegroundColor Green
     Write-Host ("  {0:N1} MB   SHA-256 {1}" -f ((Get-Item $setup).Length / 1MB), $hash)
+    Write-Host "Publish it with .\publish-release.ps1"
 }
 finally {
     Pop-Location
