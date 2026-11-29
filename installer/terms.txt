@@ -22,7 +22,7 @@ The BBS-Cam and BaconBitsStudio names and the BaconBitsStudio logo identify the 
   * BBS-Cam does not record or save video, and it does not capture audio.
   * BBS-Cam does not collect analytics or usage data and has no account.
   * While BBS-Cam is running, the camera stays available to programs on this PC. When no phone is streaming, those programs see a standby picture. Close BBS-Cam when you are not using it.
-  * Update check: when "Update alerts" is on (the default), BBS-Cam asks github.com whether a newer version exists each time it starts. That request carries nothing about you beyond what any web request does, such as your IP address. You can turn it off in the app. BBS-Cam never downloads or installs an update by itself.
+  * Update check: when "Update alerts" is on (the default), BBS-Cam asks github.com whether a newer version exists each time it starts. That request carries nothing about you beyond what any web request does, such as your IP address. You can turn it off in the app. BBS-Cam downloads and installs an update only when you choose "Update now"; it then fetches the installer from the project's GitHub release page, checks it against the published checksum, and Windows asks for your permission before it is installed.
   * BBS-Cam keeps a pairing code, a security certificate, your settings and a small log file in your Windows user profile. The log may contain the local network address of the phone you paired. None of it leaves this PC.
 
 4. YOUR RESPONSIBILITIES

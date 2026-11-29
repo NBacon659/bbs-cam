@@ -42,7 +42,10 @@ The window also has:
   link was ever seen by someone else.
 - **Disconnect**: drops the phone without closing BBS-Cam.
 - **Update alerts**: on start, BBS-Cam asks GitHub whether a newer release exists and shows a
-  banner if so. It never downloads or installs anything by itself. Switch it off here if you prefer.
+  banner if so. **Update now** downloads the installer, checks it against the release's
+  `SHA256SUMS.txt`, and runs it: Windows asks for permission, a progress bar appears, and
+  BBS-Cam reopens on the new version with the phone still paired. Nothing is downloaded until
+  you click it. Switch the alerts off here if you prefer.
 
 Closing the window stops the camera.
 
@@ -93,8 +96,12 @@ Device* source set to Unity Video Capture, plus the overlay) → **Start Virtual
 - **Files.** The pairing code, TLS key, settings and log live in `%LOCALAPPDATA%\BBS-Cam`,
   readable only by your Windows account and administrators. The program itself installs to `Program Files`, where
   only administrators can change it.
-- **Updates.** The update check is a single HTTPS request to GitHub's releases API. BBS-Cam
-  only ever opens the releases page in your browser; it never runs downloaded code.
+- **Updates.** The update check is a single HTTPS request to GitHub's releases API. An update
+  is downloaded only when you click **Update now**, only from this project's GitHub release
+  page over verified HTTPS, and only run if its SHA-256 matches the release's `SHA256SUMS.txt`.
+  The file is locked between that check and the launch so nothing can swap it, and Windows
+  still asks for administrator permission. The installer is not code-signed, so the checksum
+  guards against a corrupted or redirected download, not against a compromised GitHub account.
 
 ## Develop
 
@@ -129,8 +136,8 @@ and writes `dist\BBS-Cam-Setup-<version>.exe`.
    (optionally `-NotesFile notes.md`). This creates release `v<version>` in this repo with the
    installer and `SHA256SUMS.txt`, tagged at `main` and marked latest. Needs the GitHub CLI (`gh`).
 
-Installed apps compare their version with the latest release when they open and show an
-"update available" banner that links to it. Running a newer installer over an older install
+Installed apps compare their version with the latest release when they open and offer
+**Update now** (the release must contain both files above, named as the script names them). Running a newer installer over an older install
 updates it in place and keeps the pairing; Setup says so on its first page, and warns before
 replacing a newer version with an older one.
 

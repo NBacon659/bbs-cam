@@ -165,6 +165,72 @@ class UpdateCase(unittest.TestCase):
             self.assertIsNone(updates.newer_version(tag, "1.0.0"), tag)
 
 
+    RELEASE = {
+        "tag_name": "v1.2.0", "draft": False, "prerelease": False,
+        "assets": [
+            {"name": "BBS-Cam-Setup-1.2.0.exe", "size": 123,
+             "browser_download_url": "https://github.com/NBacon659/bbs-cam/releases/download/v1.2.0/BBS-Cam-Setup-1.2.0.exe"},
+            {"name": "SHA256SUMS.txt", "size": 91,
+             "browser_download_url": "https://github.com/NBacon659/bbs-cam/releases/download/v1.2.0/SHA256SUMS.txt"},
+        ],
+    }
+
+    def test_release_with_installer_and_checksums_is_installable(self) -> None:
+        update = updates.parse_release(self.RELEASE, "1.0.0")
+        self.assertTrue(update.installable)
+        self.assertEqual((update.version, update.installer_name), ("1.2.0", "BBS-Cam-Setup-1.2.0.exe"))
+        self.assertIsNone(updates.parse_release(self.RELEASE, "1.2.0"))
+        self.assertIsNone(updates.parse_release({**self.RELEASE, "prerelease": True}, "1.0.0"))
+
+    def test_assets_from_elsewhere_or_misnamed_are_not_installable(self) -> None:
+        def with_asset(index: int, **change) -> dict:
+            assets = [dict(a) for a in self.RELEASE["assets"]]
+            assets[index].update(change)
+            return {**self.RELEASE, "assets": assets}
+
+        cases = [
+            with_asset(0, browser_download_url="https://evil.example/BBS-Cam-Setup-1.2.0.exe"),
+            with_asset(0, browser_download_url="http://github.com/NBacon659/bbs-cam/releases/download/v1.2.0/x.exe"),
+            with_asset(0, browser_download_url="https://github.com/someone-else/bbs-cam/releases/download/v1/x.exe"),
+            with_asset(0, name="BBS-Cam-Setup-9.9.9.exe"),
+            with_asset(1, name="sums.txt"),
+            {**self.RELEASE, "assets": None},
+        ]
+        for release in cases:
+            update = updates.parse_release(release, "1.0.0")
+            self.assertEqual(update.version, "1.2.0")
+            self.assertFalse(update.installable, release["assets"])
+
+    def test_downloads_only_from_github_over_https(self) -> None:
+        for url in ("https://evil.example/a.exe", "http://github.com/a.exe", "file:///C:/a.exe",
+                    "https://github.com.evil.example/a.exe"):
+            with self.assertRaises(updates.UpdateError):
+                updates._open(url, 1)
+
+    def test_checksum_lookup(self) -> None:
+        good = "a" * 64
+        sums = f"{'b' * 64}  other.exe\n{good.upper()} *BBS-Cam-Setup-1.2.0.exe\n"
+        self.assertEqual(updates.expected_hash(sums, "BBS-Cam-Setup-1.2.0.exe"), good)
+        for bad in ("", "nothash  BBS-Cam-Setup-1.2.0.exe", f"{good}  Other-Setup.exe", f"{good}"):
+            with self.assertRaises(updates.UpdateError):
+                updates.expected_hash(bad, "BBS-Cam-Setup-1.2.0.exe")
+
+    def test_locked_file_cannot_be_swapped(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "setup.exe"
+            path.write_bytes(b"checked contents")
+            locked = updates.LockedFile(path)
+            try:
+                digest = locked.sha256()
+                for tamper in (lambda: path.write_bytes(b"evil"), path.unlink,
+                               lambda: path.rename(path.with_name("moved.exe"))):
+                    with self.assertRaises(OSError):
+                        tamper()
+                self.assertEqual(locked.sha256(), digest)
+            finally:
+                locked.close()
+
+
 class SettingsCase(unittest.TestCase):
     def test_round_trip_and_bad_files(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

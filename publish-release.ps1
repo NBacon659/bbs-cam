@@ -42,7 +42,7 @@ if (-not $NotesFile) {
     @"
 BBS-Cam $version for Windows 10/11 (64-bit): use your iPhone as a webcam.
 
-**Already installed?** BBS-Cam shows an update banner the next time it opens. Download **$name** below and run it over your current install. Your phone stays paired.
+**Already installed?** BBS-Cam offers this update the next time it opens: click **Update now**. Your phone stays paired. (Version 1.0.0 only shows a link: download **$name** below and run it over your install.)
 
 **New install:** download **$name** below and run it. If Windows says "Windows protected your PC", click **More info > Run anyway**. You also need a virtual camera driver: OBS Studio (includes one) or Unity Capture.
 

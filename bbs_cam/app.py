@@ -68,6 +68,7 @@ class App:
         self.flash_until = 0.0
         self.react_ready = 0.0
         self.polls = 0
+        self.updating = False
 
         ctk.set_appearance_mode("dark")
         self.root = root = ctk.CTk(fg_color=BG)
@@ -270,8 +271,9 @@ class App:
         row = ctk.CTkFrame(self.banner_box, fg_color=PANEL, corner_radius=10, border_width=1, border_color=color)
         row.grid(sticky="ew", pady=(0, 6))
         row.grid_columnconfigure(0, weight=1)
-        ctk.CTkLabel(row, text=text, font=self.font(13), text_color=TEXT, anchor="w", justify="left",
-                     wraplength=560).grid(row=0, column=0, sticky="ew", padx=14, pady=8)
+        row.message = ctk.CTkLabel(row, text=text, font=self.font(13), text_color=TEXT, anchor="w",
+                                   justify="left", wraplength=560)
+        row.message.grid(row=0, column=0, sticky="ew", padx=14, pady=8)
         col = 1
         for label, command in actions:
             self.button(row, label, command, primary=(col == 1), width=110, height=28) \
@@ -493,13 +495,59 @@ class App:
             self.hide_banner("update")
 
     def check_updates(self) -> None:
-        def done(version, _error) -> None:
-            if version and self.settings.check_updates:
-                self.show_banner(
-                    "update", f"BBS-Cam {version} is available. You have {__version__}.",
-                    [("Get the update", lambda: webbrowser.open(updates.DOWNLOAD_URL))],
-                    color=BLUE, closable=True)
+        def done(update, _error) -> None:
+            if update and self.settings.check_updates and not self.updating:
+                self.offer_update(update)
         self.run_job(updates.check, done)
+
+    def offer_update(self, update) -> None:
+        page = ("Release notes", lambda: webbrowser.open(updates.DOWNLOAD_URL))
+        # One-click install only from an installed copy; a source checkout just gets the link.
+        if update.installable and getattr(sys, "frozen", False):
+            actions = [("Update now", lambda: self.install_update(update)), page]
+        else:
+            actions = [("Get the update", page[1])]
+        self.show_banner("update", f"BBS-Cam {update.version} is available. You have {__version__}.",
+                         actions, color=BLUE, closable=True)
+
+    def install_update(self, update) -> None:
+        if self.updating:
+            return
+        self.updating = True
+        self.show_banner("update", f"Downloading BBS-Cam {update.version}…", color=BLUE)
+        last = [-1]
+
+        def progress(fraction: float) -> None:      # worker thread: hand over to the UI thread
+            percent = int(fraction * 100)
+            if percent != last[0]:
+                last[0] = percent
+                self.jobs.put((lambda p, _e: self._update_progress(update, p), percent, None))
+
+        self.run_job(lambda: updates.download_verified(update, progress),
+                     lambda locked, error: self._update_downloaded(update, locked, error))
+
+    def _update_progress(self, update, percent: int) -> None:
+        row = self.banners.get("update")
+        if self.updating and row is not None:
+            row.message.configure(text=f"Downloading BBS-Cam {update.version}…  {percent}%")
+
+    def _update_downloaded(self, update, locked, error) -> None:
+        self.updating = False
+        page = ("Open download page", lambda: webbrowser.open(updates.DOWNLOAD_URL))
+        if error is not None:
+            text = str(error) if isinstance(error, updates.UpdateError) else "The update could not be downloaded."
+            self.show_banner("update", text, [("Try again", lambda: self.install_update(update)), page], closable=True)
+            return
+        self.show_banner("update", "Download checked. Windows will now ask for permission to install the update.",
+                         color=BLUE)
+        self.root.update_idletasks()
+        if updates.run_installer(locked):
+            log.info("Update to %s started; closing", update.version)
+            self.quit()          # Setup waits for this, then reopens BBS-Cam
+        else:
+            locked.close()
+            self.show_banner("update", "The update was not installed because permission was not given.",
+                             [("Try again", lambda: self.install_update(update)), page], closable=True)
 
     def open_data(self) -> None:
         try:
@@ -750,6 +798,7 @@ def main(argv=None) -> None:
         return
     setup_logging(data_dir())
     log.info("BBS-Cam %s starting", __version__)
+    threading.Thread(target=updates.clean_old_downloads, daemon=True).start()
     if sys.platform == "win32":
         # Own taskbar identity (and icon) instead of python.exe's.
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("BaconBitsStudio.BBSCam")
