@@ -36,11 +36,17 @@
   #go.stop { background: var(--orange); }
   .toggle { background: var(--bg); border: 1px solid var(--line); color: var(--text); font-weight: 500; }
   .toggle.on { border-color: var(--blue); color: var(--blue); }
+  .reactions { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+  .reactions button { padding: 10px 0; font-size: 22px; background: var(--bg); border: 1px solid var(--line);
+    transition: transform .12s, border-color .12s; }
+  .reactions button.fired { transform: scale(1.18); border-color: var(--orange); }
+  .reactions button.cool { opacity: .45; }
   .msg { grid-column: 1 / -1; font-size: 13px; color: var(--dim); min-height: 1.2em; }
   .msg.err { color: var(--orange); }
   /* Landscape: controls go to the side so the preview stays big */
   @media (orientation: landscape) {
     body { flex-direction: row; }
+    .reactions { grid-template-columns: repeat(4, 1fr); }
     .controls { width: 300px; border-top: 0; border-left: 1px solid var(--line); align-content: start; overflow-y: auto; }
   }
 </style>
@@ -65,6 +71,16 @@
     </label>
     <button id="mirror" class="toggle">Mirror</button>
     <button id="flip" class="toggle">Front / Back</button>
+    <div class="reactions" id="reactions">
+      <button data-r="thumbs_up" title="Thumbs up">👍</button>
+      <button data-r="thumbs_down" title="Thumbs down">👎</button>
+      <button data-r="hearts" title="Hearts">❤️</button>
+      <button data-r="balloons" title="Balloons">🎈</button>
+      <button data-r="confetti" title="Confetti">🎉</button>
+      <button data-r="fireworks" title="Fireworks">🎆</button>
+      <button data-r="rain" title="Rain">🌧️</button>
+      <button data-r="lasers" title="Lasers">🔦</button>
+    </div>
     <button id="go">Start streaming</button>
     <div id="msg" class="msg">Hold the phone sideways for a normal landscape webcam.</div>
   </div>
@@ -80,6 +96,17 @@ const QUALITY = {
   "1080":   { width: 1920, height: 1080, fps: 30, bitrate: 8_000_000 },
   "720-60": { width: 1280, height: 720,  fps: 60, bitrate: 6_000_000 },
 };
+
+// Pairing token from the QR code link (https://<pc>:8443/#t=...). It lives in the
+// URL fragment, which the browser never sends on its own; we attach it as a header.
+const TOKEN = new URLSearchParams(location.hash.slice(1)).get("t") || "";
+
+function api(path, body) {
+  const headers = { "X-BBS-Token": TOKEN };
+  const init = { method: "POST", headers, keepalive: true };
+  if (body !== undefined) { headers["Content-Type"] = "application/json"; init.body = JSON.stringify(body); }
+  return fetch(path, init);
+}
 
 let stream = null, pc = null, wakeLock = null, statsTimer = null;
 let facing = "environment", mirror = false;
@@ -179,18 +206,15 @@ async function connect() {
     const s = pc && pc.connectionState;
     if (s === "connected") { setBadge("Live", "live"); setMsg("Streaming to your PC."); }
     else if (s === "disconnected") setBadge("Reconnecting…", "warn");
-    else if (s === "failed") { setBadge("Connection failed", "warn"); setMsg("Check the PC firewall allows Python on Private networks.", true); }
+    else if (s === "failed") { setBadge("Connection failed", "warn"); setMsg("Check Windows Firewall allows BBS-Cam on Private networks.", true); }
   };
 
   const offer = await pc.createOffer();
   await pc.setLocalDescription(offer);
   await iceGatheringComplete(pc); // aiortc wants the full SDP (no trickle ICE)
 
-  const res = await fetch("/offer", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ sdp: pc.localDescription.sdp, type: pc.localDescription.type, mirror }),
-  });
+  const res = await api("/offer", { sdp: pc.localDescription.sdp, type: pc.localDescription.type, mirror });
+  if (res.status === 401) throw new Error("Not paired with this PC. Show the pairing code in BBS-Cam on your PC and scan it again.");
   if (!res.ok) throw new Error(`PC refused the connection (${res.status})`);
   await pc.setRemoteDescription(await res.json());
   await tuneSender(sender);
@@ -228,7 +252,7 @@ async function stop() {
   stopCamera();
   preview.srcObject = null;
   releaseWake();
-  fetch("/hangup", { method: "POST" }).catch(() => {});
+  api("/hangup").catch(() => {});
   goBtn.textContent = "Start streaming";
   goBtn.classList.remove("stop");
   if (!$("msg").classList.contains("err")) setBadge("Idle");
@@ -286,7 +310,7 @@ goBtn.onclick = () => (pc ? stop() : start());
 mirrorBtn.onclick = async () => {
   mirror = !mirror;
   mirrorBtn.classList.toggle("on", mirror);
-  fetch("/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mirror }) }).catch(() => {});
+  api("/settings", { mirror }).catch(() => {});
 };
 flipBtn.onclick = async () => {
   facing = facing === "environment" ? "user" : "environment";
@@ -295,9 +319,29 @@ flipBtn.onclick = async () => {
   if (!pc) listCameras().catch(() => {});
   cameraSel.options[0].text = facing === "user" ? "Front camera" : "Back camera";
 };
+// ------------------------------------------------------------------ reactions
+
+let reactCooldown = 0;
+$("reactions").addEventListener("click", async (e) => {
+  const btn = e.target.closest("button[data-r]");
+  if (!btn || Date.now() < reactCooldown) return;
+  reactCooldown = Date.now() + 800; // stop accidental double-taps stacking effects
+  document.querySelectorAll(".reactions button").forEach((b) => b.classList.add("cool"));
+  btn.classList.remove("cool"); btn.classList.add("fired");
+  setTimeout(() => document.querySelectorAll(".reactions button").forEach((b) => b.classList.remove("cool", "fired")), 800);
+  try {
+    const r = await api("/react", { name: btn.dataset.r });
+    if (r.status === 401) { setMsg("Not paired with this PC. Scan the QR code again.", true); return; }
+    const j = await r.json();
+    if (!j.overlays) setMsg("No overlay connected — add the Browser source in OBS.", true);
+  } catch (err) { setMsg("Couldn't reach the PC.", true); }
+});
+
 cameraSel.onchange = restartCamera;
 qualitySel.onchange = restartCamera;
-window.addEventListener("pagehide", () => { if (pc) navigator.sendBeacon("/hangup"); });
+// sendBeacon can't carry the token header; a keepalive fetch survives the page closing.
+window.addEventListener("pagehide", () => { if (pc) api("/hangup").catch(() => {}); });
+if (!TOKEN) setMsg("Open this page by scanning the pairing code shown in BBS-Cam on your PC.", true);
 </script>
 </body>
 </html>

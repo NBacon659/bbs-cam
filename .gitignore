@@ -4,3 +4,6 @@ __pycache__/
 .idea/
 # Generated TLS cert + private key - never commit
 .bbs-cam/
+# Build output
+build/
+dist/

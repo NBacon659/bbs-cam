@@ -135,7 +135,7 @@ class OutputThread(threading.Thread):
         super().__init__(name="vcam-output", daemon=True)
         self.cam = cam
         self.bus = bus
-        self._stop = threading.Event()
+        self._halt = threading.Event()
         self._standby = standby_frame(cam.width, cam.height)
         self._rgba = False
         if not isinstance(cam, NullCamera):
@@ -148,7 +148,7 @@ class OutputThread(threading.Thread):
 
     def run(self) -> None:
         log.info("Virtual camera output started on %s", self.cam.device)
-        while not self._stop.is_set():
+        while not self._halt.is_set():
             frame, stamp = self.bus.get()
             live = frame is not None and (time.monotonic() - stamp) < STALE_AFTER_S
             if live != self.live:
@@ -164,4 +164,4 @@ class OutputThread(threading.Thread):
             self.cam.sleep_until_next_frame()
 
     def stop(self) -> None:
-        self._stop.set()
+        self._halt.set()

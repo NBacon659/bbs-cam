@@ -1,0 +1,64 @@
+BBS-CAM LICENSE AGREEMENT AND CAMERA NOTICE
+BaconBitsStudio
+
+Please read this before installing. BBS-Cam turns a phone into a camera for this PC. By installing or using it you accept the terms below.
+
+1. WHAT BBS-CAM DOES
+
+BBS-Cam receives live video from a phone that you pair with this PC and makes that video available to other programs on this PC as a webcam ("virtual camera"). Any program that can use a webcam, such as a meeting, chat, streaming or recording program, can then see and send that video.
+
+2. LICENSE
+
+BBS-Cam is free software. You may use it for any purpose, and you may copy, modify and redistribute it under the terms of the GNU General Public License, version 2. The full text of that license appears at the end of this agreement and is installed with the program as COPYING.txt.
+
+The source code is available at:
+    https://github.com/NBacon659/bbs-cam
+
+The BBS-Cam and BaconBitsStudio names and the BaconBitsStudio logo identify the original project. If you distribute a modified version, please make clear that it is modified and is not the original.
+
+3. CAMERA AND PRIVACY NOTICE
+
+  * Video is sent directly from your phone to this PC over your local network. It is not sent to BaconBitsStudio or to any cloud service.
+  * BBS-Cam does not record or save video, and it does not capture audio.
+  * BBS-Cam does not collect analytics or usage data and has no account.
+  * While BBS-Cam is running, the camera stays available to programs on this PC. When no phone is streaming, those programs see a standby picture. Close BBS-Cam when you are not using it.
+  * Update check: when "Update alerts" is on (the default), BBS-Cam asks github.com whether a newer version exists each time it starts. That request carries nothing about you beyond what any web request does, such as your IP address. You can turn it off in the app. BBS-Cam never downloads or installs an update by itself.
+  * BBS-Cam keeps a pairing code, a security certificate, your settings and a small log file in your Windows user profile. The log may contain the local network address of the phone you paired. None of it leaves this PC.
+
+4. YOUR RESPONSIBILITIES
+
+You decide what the camera sees and who receives it. You agree that you will:
+
+  * make sure the people who appear on camera know about it and, where the law requires it, have agreed to it;
+  * follow the laws that apply to you on privacy, recording, surveillance and workplace or school monitoring;
+  * not use BBS-Cam to watch or record anyone secretly or without a legal right to do so;
+  * follow the rules of the programs and services you send the video to.
+
+5. NETWORK AND SECURITY
+
+  * Use BBS-Cam only on a network you trust, such as your home network. The installer adds a Windows Firewall rule that lets devices on your local network reach BBS-Cam while the PC is on a Private network.
+  * The pairing code (QR code and link) works like a password. Anyone on your network who has it can send video to this PC as your camera. Do not share it or show it on a stream or screen share. If it may have been seen, choose "New code" in the app.
+  * Keep BBS-Cam up to date. Only install it from the official page above.
+
+6. THIRD-PARTY SOFTWARE
+
+BBS-Cam includes open-source components, among them FFmpeg, PyAV, aiortc, pyvirtualcam, aiohttp, cryptography, NumPy, Pillow, CustomTkinter and Python. Their licenses are installed with the program in THIRD-PARTY-NOTICES.txt. BBS-Cam needs a virtual camera driver from another publisher (for example OBS Studio or Unity Capture); that driver is covered by its own license, not this one.
+
+iPhone is a trademark of Apple Inc. BBS-Cam is not affiliated with or endorsed by Apple, the OBS Project or any other company named here.
+
+7. NO WARRANTY
+
+BBS-Cam is provided "as is", without warranty of any kind, express or implied, including the implied warranties of merchantability and fitness for a particular purpose. It is not designed for security monitoring, safety, medical or other uses where a failure or delay could cause harm, and you should not rely on it for them.
+
+8. LIMITATION OF LIABILITY
+
+To the extent the law allows, BaconBitsStudio and the contributors to BBS-Cam are not liable for any damages arising from the use of, or the inability to use, BBS-Cam, including loss of data, loss of privacy, interruption of a call or broadcast, or any indirect or consequential loss. Some places do not allow these limits, so they may not apply to you.
+
+Sections 7 and 8 restate, and do not add to, the warranty and liability terms of the GNU General Public License below.
+
+9. ACCEPTANCE
+
+If you do not agree, do not install or use BBS-Cam. You can remove it at any time from Windows Settings > Apps.
+
+============================================================================
+
